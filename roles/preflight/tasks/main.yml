@@ -1,0 +1,122 @@
+---
+- name: Load per-distro settings
+  ansible.builtin.include_vars:
+    file: "{{ role_path }}/../../vars/os_family.yml"
+
+- name: Select settings for this OS family
+  ansible.builtin.assert:
+    that: ansible_os_family in os_family_config
+    fail_msg: "Unsupported OS family '{{ ansible_os_family }}'. Supported: {{ os_family_config.keys() | list }}"
+    quiet: true
+
+- name: Set OS settings
+  ansible.builtin.set_fact:
+    os_cfg: "{{ os_family_config[ansible_os_family] }}"
+
+# Prompt only for inputs that were not provided via vars files or -e.
+- name: Prompt for ssh_port
+  ansible.builtin.pause:
+    prompt: "SSH port (1024-65535, not 22)"
+  register: _p_port
+  when: ssh_port is not defined
+
+- name: Prompt for ssh_user
+  ansible.builtin.pause:
+    prompt: "SSH user name"
+  register: _p_user
+  when: ssh_user is not defined
+
+- name: Prompt for ssh_group
+  ansible.builtin.pause:
+    prompt: "SSH user group name"
+  register: _p_group
+  when: ssh_group is not defined
+
+- name: Prompt for tailscale_only
+  ansible.builtin.pause:
+    prompt: "Restrict ssh to Tailscale only? (true/false)"
+  register: _p_ts
+  when: tailscale_only is not defined
+
+- name: Prompt for ssh_user_password
+  ansible.builtin.pause:
+    prompt: "SSH user password (min 12 chars)"
+    echo: false
+  register: _p_pw
+  when: ssh_user_password is not defined
+
+- name: Prompt for password confirmation
+  ansible.builtin.pause:
+    prompt: "Confirm password"
+    echo: false
+  register: _p_pw2
+  when: _p_pw is not skipped
+
+- name: Check password confirmation
+  ansible.builtin.assert:
+    that: _p_pw.user_input == _p_pw2.user_input
+    fail_msg: Passwords do not match
+    quiet: true
+  when: _p_pw is not skipped
+
+- name: Store prompted ssh_port
+  ansible.builtin.set_fact:
+    ssh_port: "{{ _p_port.user_input }}"
+  no_log: true
+  when: _p_port is not skipped
+
+- name: Store prompted ssh_user
+  ansible.builtin.set_fact:
+    ssh_user: "{{ _p_user.user_input }}"
+  no_log: true
+  when: _p_user is not skipped
+
+- name: Store prompted ssh_group
+  ansible.builtin.set_fact:
+    ssh_group: "{{ _p_group.user_input }}"
+  no_log: true
+  when: _p_group is not skipped
+
+- name: Store prompted tailscale_only
+  ansible.builtin.set_fact:
+    tailscale_only: "{{ _p_ts.user_input }}"
+  no_log: true
+  when: _p_ts is not skipped
+
+- name: Store prompted ssh_user_password
+  ansible.builtin.set_fact:
+    ssh_user_password: "{{ _p_pw.user_input }}"
+  no_log: true
+  when: _p_pw is not skipped
+
+- name: Validate inputs
+  ansible.builtin.assert:
+    that:
+      - ssh_port is defined
+      - ssh_port | string is match('^[0-9]+$')
+      - ssh_port | int >= 1024 and ssh_port | int <= 65535
+      - ssh_port | int != 22
+      - ssh_user is defined
+      - ssh_user is match('^[a-z_][a-z0-9_-]{0,31}$')
+      - ssh_user != 'root'
+      - ssh_group is defined
+      - ssh_group is match('^[a-z_][a-z0-9_-]{0,31}$')
+      - ssh_group != 'root'
+      - tailscale_only is defined
+      - tailscale_only | string | lower in ['true', 'false']
+      - ssh_user_password is defined
+      - ssh_user_password | length >= 12
+      - tailscale_port | default(41641) | string is match('^[0-9]+$')
+      - tailscale_port | default(41641) | int >= 1 and tailscale_port | default(41641) | int <= 65535
+    fail_msg: >-
+      Invalid or missing input. ssh_port (1024-65535, not 22), ssh_user (not root),
+      ssh_group, tailscale_only (true/false) and ssh_user_password (>= 12 chars)
+      are required and have no defaults. See inventory/group_vars/all/*.example.
+    quiet: true
+
+- name: Normalise typed values
+  ansible.builtin.set_fact:
+    ssh_port: "{{ ssh_port | int }}"
+    tailscale_only: "{{ tailscale_only | string | lower == 'true' }}"
+    tailscale_port: "{{ tailscale_port | default(41641) | int }}"
+  no_log: true

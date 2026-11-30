@@ -1,0 +1,4 @@
+---
+# Copy to vault.yml, set a real password (min 12 chars), then:
+#   ansible-vault encrypt inventory/group_vars/all/vault.yml
+ssh_user_password: "CHANGE-ME-to-a-long-password"

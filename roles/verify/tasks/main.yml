@@ -1,0 +1,35 @@
+---
+- name: Enforce ssh stopped and disabled
+  ansible.builtin.include_tasks: enforce_ssh_off.yml
+
+- name: Collect ssh unit state
+  ansible.builtin.command: "systemctl is-active {{ item }}"
+  loop: ["{{ os_cfg.ssh_service }}.service", "{{ os_cfg.ssh_socket }}"]
+  register: _ssh_active
+  changed_when: false
+  failed_when: _ssh_active.stdout == 'active'
+
+- name: Validate sshd configuration
+  ansible.builtin.command: /usr/sbin/sshd -t
+  changed_when: false
+
+- name: Check user has no sudo-type group
+  ansible.builtin.command: "id -nG {{ ssh_user }}"
+  register: _groups
+  changed_when: false
+  failed_when: _groups.stdout.split() | intersect(['sudo', 'wheel', 'admin', 'root']) | length > 0
+
+- name: Check fail2ban sshd jail
+  ansible.builtin.command: fail2ban-client status sshd
+  changed_when: false
+
+- name: Show firewall rules
+  ansible.builtin.command: ufw status verbose
+  register: _ufw
+  changed_when: false
+
+- name: Summary
+  ansible.builtin.debug:
+    msg:
+      - "ssh is stopped and disabled. Start it yourself when ready: sudo systemctl enable --now {{ os_cfg.ssh_socket }}  (or {{ os_cfg.ssh_service }}.service)"
+      - "{{ _ufw.stdout_lines }}"

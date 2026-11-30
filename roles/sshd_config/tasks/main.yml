@@ -1,0 +1,44 @@
+---
+# Nothing here starts, reloads or restarts ssh.
+- name: Ensure drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d
+    state: directory
+    mode: "0755"
+
+- name: Ensure main config includes drop-ins
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    line: Include /etc/ssh/sshd_config.d/*.conf
+    regexp: '^Include\s+/etc/ssh/sshd_config\.d/'
+    insertbefore: BOF
+
+- name: Ensure privilege separation dir exists (needed by sshd -t)
+  ansible.builtin.file:
+    path: /run/sshd
+    state: directory
+    mode: "0755"
+
+- name: Write and validate hardened config
+  block:
+    - name: Install hardening drop-in
+      ansible.builtin.template:
+        src: 00-hardening.conf.j2
+        dest: /etc/ssh/sshd_config.d/00-hardening.conf
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+      register: _hardening
+
+    - name: Validate sshd configuration
+      ansible.builtin.command: /usr/sbin/sshd -t
+      changed_when: false
+  rescue:
+    - name: Remove invalid drop-in
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d/00-hardening.conf
+        state: absent
+    - name: Fail
+      ansible.builtin.fail:
+        msg: sshd config validation failed; drop-in removed.

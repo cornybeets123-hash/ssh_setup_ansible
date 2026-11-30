@@ -1,0 +1,17 @@
+# Managed by Ansible. Named 00-* so it is read first (sshd: first value wins).
+Port {{ ssh_port }}
+PermitRootLogin no
+PasswordAuthentication yes
+PubkeyAuthentication yes
+PermitEmptyPasswords no
+KbdInteractiveAuthentication no
+AllowGroups {{ ssh_group }}
+MaxAuthTries 3
+LoginGraceTime 30
+MaxSessions 4
+X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding no
+ClientAliveInterval 300
+ClientAliveCountMax 2
+LogLevel VERBOSE

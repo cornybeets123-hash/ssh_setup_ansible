@@ -1,0 +1,9 @@
+---
+# Per-distro names. Packages are installed with ansible.builtin.package.
+os_family_config:
+  Debian:
+    ssh_packages: [openssh-server]
+    fail2ban_packages: [fail2ban]
+    firewall_packages: [ufw]
+    ssh_service: ssh
+    ssh_socket: ssh.socket

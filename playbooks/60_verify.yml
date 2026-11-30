@@ -1,0 +1,7 @@
+---
+- name: Verify state; enforce ssh stopped and disabled
+  hosts: all
+  become: true
+  roles:
+    - preflight
+    - verify

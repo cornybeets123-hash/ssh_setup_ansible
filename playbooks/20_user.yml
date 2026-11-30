@@ -1,0 +1,7 @@
+---
+- name: Create unprivileged ssh user and group
+  hosts: all
+  become: true
+  roles:
+    - preflight
+    - ssh_user

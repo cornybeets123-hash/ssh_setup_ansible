@@ -1,0 +1,7 @@
+---
+- name: Configure ufw
+  hosts: all
+  become: true
+  roles:
+    - preflight
+    - firewall

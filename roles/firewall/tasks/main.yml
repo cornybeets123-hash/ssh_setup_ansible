@@ -1,0 +1,51 @@
+---
+- name: ufw is Debian-family only
+  ansible.builtin.assert:
+    that: ansible_os_family == 'Debian'
+    fail_msg: The firewall role only supports ufw (Debian family).
+    quiet: true
+
+- name: Check for tailscale0 interface
+  ansible.builtin.debug:
+    msg: "WARNING: tailscale0 not found. The rule will apply once Tailscale is installed and up."
+  when: tailscale_only and 'tailscale0' not in ansible_facts.interfaces
+
+- name: Default deny incoming
+  community.general.ufw:
+    default: deny
+    direction: incoming
+
+- name: Default allow outgoing
+  community.general.ufw:
+    default: allow
+    direction: outgoing
+
+- name: Allow ssh port publicly
+  community.general.ufw:
+    rule: allow
+    port: "{{ ssh_port | string }}"
+    proto: tcp
+    comment: ssh
+  when: not tailscale_only
+
+- name: Allow ssh port only on tailscale0
+  community.general.ufw:
+    rule: allow
+    direction: in
+    interface: tailscale0
+    port: "{{ ssh_port | string }}"
+    proto: tcp
+    comment: ssh via tailscale
+  when: tailscale_only
+
+- name: Allow Tailscale UDP port for direct connections
+  community.general.ufw:
+    rule: allow
+    port: "{{ tailscale_port | string }}"
+    proto: udp
+    comment: tailscale
+  when: tailscale_only
+
+- name: Enable ufw
+  community.general.ufw:
+    state: enabled

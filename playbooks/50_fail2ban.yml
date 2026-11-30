@@ -1,0 +1,7 @@
+---
+- name: Configure and start fail2ban
+  hosts: all
+  become: true
+  roles:
+    - preflight
+    - fail2ban

@@ -1,0 +1,7 @@
+---
+- name: Write hardened sshd config (ssh not started)
+  hosts: all
+  become: true
+  roles:
+    - preflight
+    - sshd_config

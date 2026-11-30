@@ -1,0 +1,7 @@
+---
+# Copy to vars.yml and fill in. None of these have defaults except tailscale_port.
+ssh_port: 2222          # 1024-65535, not 22
+ssh_user: devuser       # not root
+ssh_group: devusers
+tailscale_only: false   # true: ssh port reachable only via tailscale0; false: public
+# tailscale_port: 41641 # optional; Tailscale's UDP port (default 41641)

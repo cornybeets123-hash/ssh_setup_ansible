@@ -1,0 +1,18 @@
+---
+# ssh must never be running or enabled; the user starts it themselves.
+- name: Check which ssh units exist
+  ansible.builtin.command: "systemctl cat {{ item }}"
+  loop: ["{{ os_cfg.ssh_service }}.service", "{{ os_cfg.ssh_socket }}"]
+  register: _ssh_units
+  changed_when: false
+  failed_when: false
+
+- name: Stop and disable existing ssh units
+  ansible.builtin.systemd:
+    name: "{{ item.item }}"
+    state: stopped
+    enabled: false
+  loop: "{{ _ssh_units.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.rc == 0

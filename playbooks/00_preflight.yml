@@ -1,0 +1,6 @@
+---
+- name: Validate (and prompt for) required inputs
+  hosts: all
+  become: false
+  roles:
+    - preflight

@@ -1,0 +1,7 @@
+---
+- name: Install ssh, fail2ban and firewall packages (ssh not started)
+  hosts: all
+  become: true
+  roles:
+    - preflight
+    - packages
