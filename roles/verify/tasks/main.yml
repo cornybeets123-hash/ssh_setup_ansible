@@ -9,6 +9,17 @@
   changed_when: false
   failed_when: _ssh_active.stdout == 'active'
 
+- name: Enforce tailscaled stopped and disabled
+  ansible.builtin.include_tasks: enforce_tailscale_off.yml
+  when: tailscale_only
+
+- name: Check tailscaled is not active
+  ansible.builtin.command: systemctl is-active tailscaled.service
+  register: _ts_active
+  changed_when: false
+  failed_when: _ts_active.stdout == 'active'
+  when: tailscale_only
+
 - name: Validate sshd configuration
   ansible.builtin.command: /usr/sbin/sshd -t
   changed_when: false
@@ -32,4 +43,5 @@
   ansible.builtin.debug:
     msg:
       - "ssh is stopped and disabled. Start it yourself when ready: sudo systemctl enable --now {{ os_cfg.ssh_socket }}  (or {{ os_cfg.ssh_service }}.service)"
+      - "{{ ('tailscaled is stopped and disabled. Start it yourself: sudo systemctl enable --now tailscaled && sudo tailscale up') if tailscale_only else 'tailscale_only is false: Tailscale was not installed.' }}"
       - "{{ _ufw.stdout_lines }}"

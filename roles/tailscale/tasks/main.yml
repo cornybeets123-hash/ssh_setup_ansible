@@ -1,0 +1,68 @@
+---
+# Installs Tailscale only. tailscaled is never started or enabled; the user does that.
+- name: Read upstream distro identity
+  ansible.builtin.shell: |
+    . /etc/os-release
+    if [ -n "$UBUNTU_CODENAME" ]; then echo "ubuntu $UBUNTU_CODENAME"; else echo "debian $VERSION_CODENAME"; fi
+  register: _ts_distro
+  changed_when: false
+
+- name: Set Tailscale repo path
+  ansible.builtin.set_fact:
+    _ts_repo: "https://pkgs.tailscale.com/stable/{{ _ts_distro.stdout.split()[0] }}/{{ _ts_distro.stdout.split()[1] }}"
+
+- name: Install apt prerequisites
+  ansible.builtin.package:
+    name: [ca-certificates, curl, gnupg]
+    state: present
+
+- name: Add Tailscale signing key
+  ansible.builtin.get_url:
+    url: "{{ _ts_repo }}.noarmor.gpg"
+    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    mode: "0644"
+
+- name: Add Tailscale apt repository
+  ansible.builtin.get_url:
+    url: "{{ _ts_repo }}.tailscale-keyring.list"
+    dest: /etc/apt/sources.list.d/tailscale.list
+    mode: "0644"
+
+- name: Refresh apt cache
+  ansible.builtin.apt:
+    update_cache: true
+
+- name: Gather package facts
+  ansible.builtin.package_facts:
+
+- name: Install tailscale without letting tailscaled auto-start
+  when: "'tailscale' not in ansible_facts.packages"
+  block:
+    - name: Block service auto-start during install
+      ansible.builtin.copy:
+        dest: /usr/sbin/policy-rc.d
+        content: "#!/bin/sh\nexit 101\n"
+        mode: "0755"
+
+    - name: Install tailscale
+      ansible.builtin.package:
+        name: "{{ os_cfg.tailscale_packages }}"
+        state: present
+  always:
+    - name: Remove auto-start block
+      ansible.builtin.file:
+        path: /usr/sbin/policy-rc.d
+        state: absent
+
+- name: Set tailscaled UDP port
+  ansible.builtin.lineinfile:
+    path: /etc/default/tailscaled
+    regexp: '^PORT='
+    line: 'PORT="{{ tailscale_port }}"'
+    create: true
+    mode: "0644"
+
+- name: Enforce tailscaled stopped and disabled
+  ansible.builtin.include_role:
+    name: verify
+    tasks_from: enforce_tailscale_off.yml

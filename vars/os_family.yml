@@ -5,5 +5,6 @@ os_family_config:
     ssh_packages: [openssh-server]
     fail2ban_packages: [fail2ban]
     firewall_packages: [ufw]
+    tailscale_packages: [tailscale]
     ssh_service: ssh
     ssh_socket: ssh.socket

@@ -1,0 +1,8 @@
+---
+- name: Install Tailscale (not started) when tailscale_only is true
+  hosts: all
+  become: true
+  roles:
+    - preflight
+    - role: tailscale
+      when: tailscale_only

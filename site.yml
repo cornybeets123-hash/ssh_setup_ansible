@@ -4,6 +4,7 @@
 - ansible.builtin.import_playbook: playbooks/10_packages.yml
 - ansible.builtin.import_playbook: playbooks/20_user.yml
 - ansible.builtin.import_playbook: playbooks/30_sshd_config.yml
+- ansible.builtin.import_playbook: playbooks/35_tailscale.yml
 - ansible.builtin.import_playbook: playbooks/40_firewall.yml
 - ansible.builtin.import_playbook: playbooks/50_fail2ban.yml
 - ansible.builtin.import_playbook: playbooks/60_verify.yml

@@ -7,7 +7,7 @@
 
 - name: Check for tailscale0 interface
   ansible.builtin.debug:
-    msg: "WARNING: tailscale0 not found. The rule will apply once Tailscale is installed and up."
+    msg: "NOTE: tailscale0 does not exist yet. The rule applies once you start tailscaled and run tailscale up."
   when: tailscale_only and 'tailscale0' not in ansible_facts.interfaces
 
 - name: Default deny incoming
