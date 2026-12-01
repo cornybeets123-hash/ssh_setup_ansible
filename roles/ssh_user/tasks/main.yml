@@ -14,14 +14,37 @@
     update_password: on_create
     state: present
   no_log: true
+  when: create_ssh_user
 
 - name: Read user's groups
   ansible.builtin.command: "id -nG {{ ssh_user }}"
   register: _user_groups
   changed_when: false
+  when: create_ssh_user
 
 - name: Ensure user has no privileged groups
   ansible.builtin.assert:
     that: _user_groups.stdout.split() | intersect(['sudo', 'wheel', 'admin', 'root']) | length == 0
     fail_msg: "{{ ssh_user }} is in a privileged group ({{ _user_groups.stdout }}); remove it manually."
     quiet: true
+  when: create_ssh_user
+
+- name: List local accounts
+  ansible.builtin.getent:
+    database: passwd
+  when: ssh_group_include_all
+
+# Regular accounts only: UID 1000-59999 (excludes root, system accounts, nobody).
+- name: Add all other regular accounts to the ssh group
+  ansible.builtin.user:
+    name: "{{ item.key }}"
+    groups: "{{ ssh_group }}"
+    append: true
+  loop: "{{ getent_passwd | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when:
+    - ssh_group_include_all
+    - item.value[1] | int >= 1000
+    - item.value[1] | int < 60000
+    - not (create_ssh_user and item.key == ssh_user)

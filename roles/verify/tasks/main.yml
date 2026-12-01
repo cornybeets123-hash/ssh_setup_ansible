@@ -29,6 +29,7 @@
   register: _groups
   changed_when: false
   failed_when: _groups.stdout.split() | intersect(['sudo', 'wheel', 'admin', 'root']) | length > 0
+  when: create_ssh_user
 
 - name: Check fail2ban sshd jail
   ansible.builtin.command: fail2ban-client status sshd

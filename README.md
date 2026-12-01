@@ -4,7 +4,7 @@ Installs and hardens OpenSSH, fail2ban and ufw on a local Debian-family machine
 and creates an unprivileged (no sudo) SSH user. **sshd is never started**: it is
 enforced stopped and disabled; you start it yourself. The same applies to `tailscaled`.
 
-## Inputs (no defaults, except `tailscale_port`)
+## Inputs (no defaults, except the optional ones marked)
 | Var | Meaning |
 |---|---|
 | `ssh_port` | 1024-65535, not 22 |
@@ -12,6 +12,8 @@ enforced stopped and disabled; you start it yourself. The same applies to `tails
 | `tailscale_only` | `true`: install Tailscale (not started) and open the ssh port only on `tailscale0`; `false`: public, Tailscale not installed |
 | `tailscale_port` | optional, default 41641 (UDP), only used when `tailscale_only`; set as the `tailscaled` port and opened in ufw |
 | `ssh_user_password` | min 12 chars |
+| `create_ssh_user` | optional, default `true`; `false` skips creating the user (then `ssh_user` and `ssh_user_password` are not needed; the group is still created) |
+| `ssh_group_include_all` | optional, default `false`; `true` adds every other regular account (UID 1000-59999) to `ssh_group` so they can ssh in |
 
 Setup:
 ```

@@ -20,11 +20,17 @@
   register: _p_port
   when: ssh_port is not defined
 
+- name: Default optional switches
+  ansible.builtin.set_fact:
+    create_ssh_user: "{{ create_ssh_user | default(true) }}"
+    ssh_group_include_all: "{{ ssh_group_include_all | default(false) }}"
+  no_log: true
+
 - name: Prompt for ssh_user
   ansible.builtin.pause:
     prompt: "SSH user name"
   register: _p_user
-  when: ssh_user is not defined
+  when: ssh_user is not defined and (create_ssh_user | string | lower == 'true')
 
 - name: Prompt for ssh_group
   ansible.builtin.pause:
@@ -43,7 +49,7 @@
     prompt: "SSH user password (min 12 chars)"
     echo: false
   register: _p_pw
-  when: ssh_user_password is not defined
+  when: ssh_user_password is not defined and (create_ssh_user | string | lower == 'true')
 
 - name: Prompt for password confirmation
   ansible.builtin.pause:
@@ -96,27 +102,30 @@
       - ssh_port | string is match('^[0-9]+$')
       - ssh_port | int >= 1024 and ssh_port | int <= 65535
       - ssh_port | int != 22
-      - ssh_user is defined
-      - ssh_user is match('^[a-z_][a-z0-9_-]{0,31}$')
-      - ssh_user != 'root'
+      - create_ssh_user | string | lower in ['true', 'false']
+      - ssh_group_include_all | string | lower in ['true', 'false']
+      - create_ssh_user | string | lower == 'false' or (ssh_user is defined and ssh_user is match('^[a-z_][a-z0-9_-]{0,31}$') and ssh_user != 'root')
       - ssh_group is defined
       - ssh_group is match('^[a-z_][a-z0-9_-]{0,31}$')
       - ssh_group != 'root'
       - tailscale_only is defined
       - tailscale_only | string | lower in ['true', 'false']
-      - ssh_user_password is defined
-      - ssh_user_password | length >= 12
+      - create_ssh_user | string | lower == 'false' or (ssh_user_password is defined and ssh_user_password | length >= 12)
       - tailscale_port | default(41641) | string is match('^[0-9]+$')
       - tailscale_port | default(41641) | int >= 1 and tailscale_port | default(41641) | int <= 65535
     fail_msg: >-
-      Invalid or missing input. ssh_port (1024-65535, not 22), ssh_user (not root),
-      ssh_group, tailscale_only (true/false) and ssh_user_password (>= 12 chars)
-      are required and have no defaults. See inventory/group_vars/all/*.example.
+      Invalid or missing input. ssh_port (1024-65535, not 22), ssh_group and
+      tailscale_only (true/false) are required, as are ssh_user (not root) and
+      ssh_user_password (>= 12 chars) unless create_ssh_user is false. None have defaults.
+      create_ssh_user and ssh_group_include_all, if set, must be true/false.
+      See inventory/group_vars/all/*.example.
     quiet: true
 
 - name: Normalise typed values
   ansible.builtin.set_fact:
     ssh_port: "{{ ssh_port | int }}"
     tailscale_only: "{{ tailscale_only | string | lower == 'true' }}"
+    create_ssh_user: "{{ create_ssh_user | string | lower == 'true' }}"
+    ssh_group_include_all: "{{ ssh_group_include_all | string | lower == 'true' }}"
     tailscale_port: "{{ tailscale_port | default(41641) | int }}"
   no_log: true

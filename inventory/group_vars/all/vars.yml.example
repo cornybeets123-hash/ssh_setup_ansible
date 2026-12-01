@@ -5,3 +5,5 @@ ssh_user: devuser       # not root
 ssh_group: devusers
 tailscale_only: false   # true: ssh port reachable only via tailscale0; false: public
 # tailscale_port: 41641 # optional; Tailscale's UDP port (default 41641)
+# create_ssh_user: true        # optional; false = don't create a user (ssh_user/password not needed)
+# ssh_group_include_all: false # optional; true = add every other regular account (UID 1000-59999) to ssh_group
