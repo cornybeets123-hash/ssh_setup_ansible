@@ -40,3 +40,7 @@ On Ubuntu/Mint 24.04 the socket listens: `sudo systemctl enable --now ssh.socket
 - Password login is on (root login off, `AllowGroups` restricts to your group); fail2ban bans repeat failures.
 - When `tailscale_only` is true, Tailscale is installed from the official apt repo but **tailscaled is never started or enabled**. Start it yourself: `sudo systemctl enable --now tailscaled && sudo tailscale up`. Re-running stops and disables it again. Enabling ufw can drop an existing SSH session.
 - Firewall role supports ufw (Debian family) only.
+
+## License
+
+[MIT](LICENSE)
